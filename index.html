@@ -1204,6 +1204,12 @@
     renderHistory();
     renderSliceList();
     drawWheel();
+
+    const previewQuery = new URLSearchParams(window.location.search).get('preview');
+    if (previewQuery) {
+      const match = slices.find((s) => s.label.toLowerCase().includes(previewQuery.toLowerCase()));
+      if (match) showResult(match);
+    }
   </script>
 </body>
 </html>
