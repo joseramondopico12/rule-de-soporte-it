@@ -669,7 +669,7 @@
       { label: '🏆 Puro optimismo', emoji: '🏆', message: 'Admiro tu fe al venir sin ticket. Ahora ábrelo en el portal y lo miramos enseguida 😉' },
       { label: '🕵️ Sin pruebas', emoji: '🕵️', message: 'Sin ticket no tengo pruebas ni tampoco dudas: oficialmente este incidente jamás ocurrió.' },
       { label: '💬 Hola sin contexto', emoji: '💬', message: 'Decir "hola, ¿tienes un minuto?" sin ticket ni contexto está penado por la Convención de Soporte. ¡Abre el ticket!' },
-      { label: '🧠 Error de Capa 8', emoji: '🧠', message: 'Esto deriva de un problema de la capa 8 del Modelo OSI. Abre el ticket y contactaremos con la persona afectada' },
+      { label: '🧠 Error de Capa 8', emoji: '🧠', message: 'Diagnóstico completado: incidencia localizada en la Capa 8 del Modelo OSI (entre la silla y el teclado). Abre un ticket para asignarte asistencia.' },
       { label: '🍀 ¡Suerte hoy!', emoji: '🍀', message: '¡Hoy la ruleta tuvo piedad de ti! Te ayudo esta vez... PERO crea el ticket igual o te maldigo la impresora.', mercy: true }
     ];
 
@@ -706,7 +706,7 @@
     };
 
     let pageTexts = Object.assign({}, DEFAULT_TEXTS, JSON.parse(safeGet('ruleta_texts_v1', 'null') || '{}'));
-    let slices = JSON.parse(safeGet('ruleta_slices_v6', 'null')) || JSON.parse(JSON.stringify(DEFAULT_SLICES));
+    let slices = JSON.parse(safeGet('ruleta_slices_v7', 'null')) || JSON.parse(JSON.stringify(DEFAULT_SLICES));
     let stats = JSON.parse(safeGet('ruleta_stats_v2', 'null')) || { total: 0, mercy: 0, streak: 0, lastSpinTs: 0, patience: 100 };
     let history = JSON.parse(safeGet('ruleta_history', '[]'));
     let soundEnabled = true;
@@ -777,7 +777,7 @@
     });
 
     function saveSlices() {
-      safeSet('ruleta_slices_v6', JSON.stringify(slices));
+      safeSet('ruleta_slices_v7', JSON.stringify(slices));
     }
 
     function playTone(freq, dur, type = 'triangle', delay = 0) {
