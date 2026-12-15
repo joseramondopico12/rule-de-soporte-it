@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ruleta Anti-Sin-Ticket 🎫</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --bg-grad: radial-gradient(circle at top, #1e293b 0%, #0f172a 65%);
+      --panel: rgba(30, 41, 59, 0.78);
+      --panel-solid: #1e293b;
+      --panel-light: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #f43f5e;
+      --gold: #fbbf24;
+      --success: #22c55e;
+      --border: rgba(255, 255, 255, 0.1);
+      --font-main: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --radius: 20px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-main);
+      background: var(--bg-grad);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 16px 48px;
+      overflow-x: hidden;
+    }
+
+    /* Top Bar */
+    .topbar {
+      width: 100%;
+      max-width: 1180px;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .panic-btn {
+      background: rgba(148, 163, 184, 0.15);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .panic-btn:hover { color: var(--text); background: var(--panel-light); }
+
+    header {
+      text-align: center;
+      max-width: 760px;
+      margin-bottom: 22px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(244, 63, 94, 0.15);
+      color: #fda4af;
+      border: 1px solid rgba(244, 63, 94, 0.35);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    h1 {
+      font-size: clamp(1.7rem, 4vw, 2.5rem);
+      font-weight: 800;
+      line-height: 1.15;
+      margin-bottom: 6px;
+      background: linear-gradient(135deg, var(--text) 30%, var(--accent) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    header p { color: var(--muted); font-size: 0.95rem; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 370px;
+      gap: 24px;
+      width: 100%;
+      max-width: 1180px;
+      align-items: start;
+    }
+
+    body:not(.is-config) .layout {
+      grid-template-columns: 1fr;
+      max-width: 620px;
+    }
+
+    body:not(.is-config) .sidebar {
+      display: none;
+    }
+
+    body.is-config .wheel-card {
+      display: none;
+    }
+
+    body.is-config .layout {
+      grid-template-columns: 1fr;
+      max-width: 980px;
+    }
+
+    body.is-config .sidebar {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    body.is-config .scroll-list {
+      max-height: 290px;
+    }
+
+    @media (max-width: 780px) {
+      body.is-config .sidebar { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 520px) {
+      body { padding: 14px 10px 36px; }
+      .wheel-card, .card { padding: 16px 14px; border-radius: 16px; }
+      .modal { padding: 20px 16px; }
+    }
+
+    .wheel-card, .card {
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: 0 20px 45px -12px rgba(0, 0, 0, 0.45);
+    }
+
+    .wheel-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .victim-bar {
+      width: 100%;
+      max-width: 460px;
+      display: flex;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    input[type="text"], input[type="url"] {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.88rem;
+    }
+    input:focus { outline: none; border-color: var(--accent); }
+
+    .wheel-stage {
+      position: relative;
+      width: min(460px, 100%);
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+
+    .pointer {
+      position: absolute;
+      top: -14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      width: 0; height: 0;
+      border-left: 18px solid transparent;
+      border-right: 18px solid transparent;
+      border-top: 34px solid var(--gold);
+      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.6));
+      transform-origin: 50% 6px;
+      transition: transform 0.06s ease-out;
+    }
+    .pointer.tick { transform: translateX(-50%) rotate(-14deg); }
+
+    canvas#wheel {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      box-shadow: 0 0 0 8px var(--panel-light), 0 0 40px rgba(56, 189, 248, 0.16);
+      cursor: pointer;
+    }
+
+    .center-hub {
+      position: absolute;
+      width: 64px; height: 64px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, var(--panel-solid), #0f172a);
+      border: 4px solid var(--gold);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.55rem;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6);
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    button {
+      font-family: inherit;
+      border: none;
+      cursor: pointer;
+      border-radius: 12px;
+      font-weight: 700;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+    button:active:not(:disabled) { transform: scale(0.97); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-spin {
+      background: linear-gradient(135deg, var(--accent-2), #be123c);
+      color: white;
+      font-size: 1.05rem;
+      padding: 13px 28px;
+      box-shadow: 0 10px 25px -5px rgba(244, 63, 94, 0.5);
+    }
+    .btn-spin:hover:not(:disabled) { transform: translateY(-1px); }
+
+    .btn-secondary {
+      background: var(--panel-light);
+      color: var(--text);
+      padding: 10px 14px;
+      font-size: 0.86rem;
+    }
+    .btn-secondary:hover:not(:disabled) { filter: brightness(1.15); }
+
+    .shortcut-hint {
+      margin-top: 10px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    kbd {
+      background: var(--panel-light);
+      padding: 2px 6px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      font-size: 0.74rem;
+      color: var(--text);
+    }
+
+    /* Sidebar */
+    .sidebar { display: flex; flex-direction: column; gap: 16px; }
+
+    .card h2 {
+      font-size: 0.96rem;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .stat-box {
+      background: rgba(15, 23, 42, 0.58);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+    .stat-value { font-size: 1.35rem; font-weight: 800; color: var(--accent); }
+    .stat-label { font-size: 0.7rem; color: var(--muted); margin-top: 2px; }
+
+    .patience-wrap { margin-bottom: 10px; }
+    .patience-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .patience-track {
+      height: 10px;
+      background: rgba(15, 23, 42, 0.7);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .patience-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #ef4444, #f59e0b, #22c55e);
+      transition: width 0.4s ease;
+    }
+
+    .rank-pill {
+      background: rgba(251, 191, 36, 0.12);
+      border: 1px solid rgba(251, 191, 36, 0.3);
+      color: var(--gold);
+      padding: 7px 10px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .portal-row { display: flex; flex-direction: column; gap: 8px; }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .scroll-list {
+      max-height: 190px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-right: 4px;
+    }
+
+    .list-item {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.82rem;
+    }
+    .list-item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+    }
+    .list-item-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .item-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .history-meta { font-size: 0.72rem; color: var(--muted); flex-shrink: 0; }
+
+    .btn-edit {
+      background: transparent;
+      color: var(--accent);
+      padding: 3px 7px;
+      font-size: 0.82rem;
+      border-radius: 6px;
+    }
+    .btn-edit:hover { background: rgba(56, 189, 248, 0.15); }
+
+    .btn-del {
+      background: transparent;
+      color: #f87171;
+      padding: 3px 7px;
+      font-size: 0.82rem;
+      border-radius: 6px;
+    }
+    .btn-del:hover { background: rgba(248, 113, 113, 0.15); }
+
+    .add-form { display: flex; flex-direction: column; gap: 7px; margin-bottom: 10px; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.8);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    .modal {
+      background: var(--panel-solid);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 24px;
+      max-width: 500px;
+      width: 100%;
+      padding: 26px;
+      text-align: center;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.7);
+      animation: popUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes popUp { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+    .modal-emoji { font-size: 3rem; margin-bottom: 8px; }
+    .modal-title { font-size: 1.4rem; font-weight: 800; margin-bottom: 8px; color: var(--gold); }
+    .modal-extra {
+      display: inline-block;
+      background: rgba(244, 63, 94, 0.18);
+      border: 1px solid rgba(244, 63, 94, 0.4);
+      color: #fda4af;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+    .modal-message {
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 15px;
+      font-size: 1rem;
+      line-height: 1.5;
+      color: var(--text);
+      margin-bottom: 16px;
+      white-space: pre-line;
+    }
+    .modal-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+    .btn-copy { background: var(--accent); color: #0f172a; padding: 11px 18px; font-size: 0.9rem; }
+    .btn-copy.copied { background: var(--success); color: #052e16; }
+    .btn-ticket { background: var(--gold); color: #0f172a; padding: 11px 16px; font-size: 0.9rem; }
+
+    /* Panic Screen */
+    .panic-screen {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #f8fafc;
+      color: #0f172a;
+      z-index: 100;
+      padding: 32px;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      overflow-y: auto;
+    }
+    .panic-screen.active { display: block; }
+    .panic-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 14px;
+      margin-bottom: 24px;
+    }
+    .panic-kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .panic-kpi {
+      background: white;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 18px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+    .panic-kpi small { color: #64748b; font-weight: 600; }
+    .panic-kpi strong { display: block; font-size: 1.8rem; margin-top: 6px; color: #0f172a; }
+    .panic-table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .panic-table th, .panic-table td {
+      padding: 12px 14px;
+      text-align: left;
+      border-bottom: 1px solid #e2e8f0;
+      font-size: 0.9rem;
+    }
+    .panic-table th { background: #f1f5f9; color: #475569; }
+
+    canvas#confetti { position: fixed; inset: 0; pointer-events: none; z-index: 60; }
+  </style>
+</head>
+<body>
+  <canvas id="confetti"></canvas>
+
+  <div class="topbar">
+    <a class="btn-secondary" id="backToWheelBtn" href="./" style="display:none; text-decoration:none; padding: 7px 12px;">🎡 Volver a la Ruleta</a>
+    <button class="btn-secondary" id="soundBtn" style="padding: 7px 12px;">🔊 Sonido: ON</button>
+    <button class="panic-btn" id="panicBtn" title="Pulsa Esc para disimular si pasa tu jefe">🕶️ Modo Jefe (Esc)</button>
+  </div>
+
+  <header>
+    <div class="badge" id="uiBadge">🚫 Sin ticket no hay soporte</div>
+    <h1 id="uiTitle">La Ruleta Anti-Sin-Ticket</h1>
+    <p id="uiSubtitle">¿Alguien vino sin crear un ticket? Apunta su nombre, gira la ruleta y deja que el destino responda por ti.</p>
+  </header>
+
+  <main class="layout">
+    <section class="wheel-card">
+      <div class="victim-bar">
+        <input type="text" id="victimInput" placeholder="👤 Nombre de quien vino sin ticket (opcional)..." maxlength="30" />
+      </div>
+
+      <div class="wheel-stage">
+        <div class="pointer" id="pointer"></div>
+        <canvas id="wheel" width="520" height="520"></canvas>
+        <div class="center-hub">🎫</div>
+      </div>
+
+      <div class="controls">
+        <button class="btn-spin" id="spinBtn">🎡 ¡Girar la Ruleta!</button>
+      </div>
+      <div class="shortcut-hint">Pulsa <kbd>Espacio</kbd> o haz clic en la ruleta · <kbd>Esc</kbd> para Modo Jefe.</div>
+    </section>
+
+    <aside class="sidebar">
+      <div class="card">
+        <h2>📊 Termómetro de Soporte</h2>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-value" id="totalCount">0</div>
+            <div class="stat-label">Rechazados</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-value" id="streakCount">0x</div>
+            <div class="stat-label">Racha (1h)</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-value" id="mercyCount">0</div>
+            <div class="stat-label">Perdonados</div>
+          </div>
+        </div>
+        <div class="patience-wrap">
+          <div class="patience-head">
+            <span>🧠 Paciencia restante</span>
+            <span id="patiencePct">100%</span>
+          </div>
+          <div class="patience-track">
+            <div class="patience-fill" id="patienceFill"></div>
+          </div>
+        </div>
+        <div class="rank-pill" id="rankLabel">Rango: 🐣 Aprendiz del "No"</div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>📝 Textos de la página</span>
+          <button class="btn-secondary" id="resetTextsBtn" style="padding: 4px 9px; font-size: 0.74rem;">Restaurar</button>
+        </h2>
+        <div class="add-form" style="margin-bottom:0;">
+          <input type="text" id="cfgBadge" placeholder="Etiqueta superior" maxlength="50" />
+          <input type="text" id="cfgTitle" placeholder="Título principal" maxlength="60" />
+          <input type="text" id="cfgSubtitle" placeholder="Subtítulo" maxlength="160" />
+          <input type="text" id="cfgVictimPh" placeholder="Texto del campo nombre" maxlength="60" />
+          <input type="text" id="cfgSpinLabel" placeholder="Texto del botón girar" maxlength="40" />
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>📜 Hall of Shame (Hoy)</span>
+          <button class="btn-secondary" id="clearHistoryBtn" style="padding: 4px 9px; font-size: 0.74rem;">Limpiar</button>
+        </h2>
+        <div class="scroll-list" id="historyList">
+          <div class="list-item" style="justify-content:center; color: var(--muted);">Aún nadie ha caído hoy...</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>✏️ Opciones de la ruleta</span>
+          <button class="btn-secondary" id="resetBtn" style="padding: 4px 9px; font-size: 0.74rem;">Restaurar</button>
+        </h2>
+        <form class="add-form" id="addForm">
+          <input type="text" id="newLabel" placeholder="Título corto (ej: ☕ Café primero)" maxlength="28" required />
+          <input type="text" id="newMessage" placeholder="Respuesta completa..." maxlength="220" required />
+          <button type="submit" class="btn-secondary">+ Añadir respuesta</button>
+        </form>
+        <div class="scroll-list" id="sliceList"></div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Result Modal -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <div class="modal-emoji" id="modalEmoji">🎫</div>
+      <div class="modal-title" id="modalTitle">Resultado</div>
+      <div class="modal-extra" id="modalExtra" style="display:none;"></div>
+      <div class="modal-message" id="modalMessage"></div>
+      <div class="modal-actions">
+        <button class="btn-copy" id="copyBtn">📋 Copiar respuesta</button>
+        <button class="btn-ticket" id="receiptBtn">🪪 Justificante PNG</button>
+        <button class="btn-secondary" id="closeModalBtn">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Panic Screen -->
+  <div class="panic-screen" id="panicScreen">
+    <div class="panic-header">
+      <div>
+        <h2 style="margin:0;">Service Desk · Monitor de SLA &amp; Backlog Q4</h2>
+        <small style="color:#64748b;">Actualizado en tiempo real · Pulsa Esc para volver</small>
+      </div>
+      <button onclick="togglePanic(false)" style="background:#0f172a; color:white; padding:8px 14px; border-radius:8px; cursor:pointer;">Volver</button>
+    </div>
+    <div class="panic-kpis">
+      <div class="panic-kpi"><small>CUMPLIMIENTO SLA</small><strong>98.4%</strong></div>
+      <div class="panic-kpi"><small>TICKETS RESUELTOS HOY</small><strong>42</strong></div>
+      <div class="panic-kpi"><small>TIEMPO MEDIO 1ª RESPUESTA</small><strong>11 min</strong></div>
+      <div class="panic-kpi"><small>INCIDENCIAS CRÍTICAS</small><strong>0</strong></div>
+    </div>
+    <table class="panic-table">
+      <thead><tr><th>ID</th><th>Asunto</th><th>Estado</th><th>Prioridad</th></tr></thead>
+      <tbody>
+        <tr><td>INC-4821</td><td>Revisión de permisos en repositorio corporativo</td><td>En progreso</td><td>Media</td></tr>
+        <tr><td>INC-4820</td><td>Actualización de certificados TLS internos</td><td>Resuelto</td><td>Alta</td></tr>
+        <tr><td>INC-4819</td><td>Aprovisionamiento de licencia SSO</td><td>En validación</td><td>Baja</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <script>
+    const DEFAULT_SLICES = [
+      { label: '🎫 Abre un ticket', emoji: '🎫', message: '¡Hola! Estaré encantado de ayudarte. ¿Podrías registrar un ticket primero para que quede constancia y pueda darle seguimiento?' },
+      { label: '☕ Café primero', emoji: '☕', message: 'La tarifa de soporte sin ticket es de 1 café por cada 5 minutos. ¿Prefieres abrir el ticket o ir por mi latte?' },
+      { label: '🔄 Apaga y prende', emoji: '🔄', message: 'Sin ticket mi única respuesta oficial es: "¿Ya probaste reiniciar?". Si sigue fallando, abre el ticket 😉' },
+      { label: '🔮 Bola de cristal', emoji: '🔮', message: 'Mi bola de cristal está en mantenimiento. Pon los detalles y capturas en un ticket para poder ayudarte.' },
+      { label: '🔇 Ley del hielo (30s)', emoji: '🔇', message: 'Modo silencio activado. Tienes 30 segundos para abrir el ticket antes de que olvide esta conversación.', special: 'freeze' },
+      { label: '💀 Re-giro doble', emoji: '💀', message: '¡Mala suerte! Casilla maldita: debes girar otra vez y además traer galletas.', special: 'respin' },
+      { label: '🙈 No veo nada', emoji: '🙈', message: 'Lo siento, mis ojos están calibrados para leer únicamente IDs de tickets. Pásame el tuyo cuando lo crees.' },
+      { label: '🤡 Prioridad Z-', emoji: '🤡', message: 'Tu urgencia sin ticket acaba de ser asignada al sprint del año 2031. ¡Abre un ticket para subirla!' },
+      { label: '📊 Política de equipo', emoji: '📊', message: 'Por normativa interna todas las incidencias deben entrar por el portal. ¡En 30 segundos lo tienes creado!' },
+      { label: '🦖 Extinción', emoji: '🦖', message: 'Cada vez que pides algo sin ticket, muere un gatito de soporte técnico. Abre el ticket por favor.' },
+      { label: '🛸 Expediente X', emoji: '🛸', message: 'Sin ticket tu incidencia queda clasificada como fenómeno paranormal sin resolver.' },
+      { label: '🐢 Modo Tortuga', emoji: '🐢', message: 'Sin número de ticket mi velocidad de respuesta es equivalente a Internet Explorer en 2004.' },
+      { label: '🧾 Sin recibo no vale', emoji: '🧾', message: 'El ticket es tu garantía. Sin ticket no hay constancia, y sin constancia esto nunca pasó.' },
+      { label: '🤖 Error 404', emoji: '🤖', message: 'Beep boop. Error 404: Ticket no encontrado. Por favor, crea uno para desbloquear al humano.' },
+      { label: '📅 Cita previa', emoji: '📅', message: 'Las consultas sin ticket solo se atienden los 30 de febrero de 14:00 a 14:05.' },
+      { label: '🍪 Negociable', emoji: '🍪', message: 'No hay ticket, pero si aparecen unas galletas en mi mesa podríamos llegar a un acuerdo.' },
+      { label: '🏆 Puro optimismo', emoji: '🏆', message: 'Admiro tu fe al venir sin ticket. Ahora ábrelo en el portal y lo miramos enseguida 😉' },
+      { label: '🕵️ Sin pruebas', emoji: '🕵️', message: 'Sin ticket no tengo pruebas ni tampoco dudas: oficialmente este incidente jamás ocurrió.' },
+      { label: '💬 Hola sin contexto', emoji: '💬', message: 'Decir "hola, ¿tienes un minuto?" sin ticket ni contexto está penado por la Convención de Soporte. ¡Abre el ticket!' },
+      { label: '🍀 ¡Suerte hoy!', emoji: '🍀', message: '¡Hoy la ruleta tuvo piedad de ti! Te ayudo esta vez... PERO crea el ticket igual o te maldigo la impresora.', mercy: true }
+    ];
+
+    const COLORS = [
+      '#e11d48', '#0284c7', '#7c3aed', '#059669', '#d97706', '#db2777',
+      '#2563eb', '#0d9488', '#9333ea', '#ea580c', '#dc2626', '#0891b2',
+      '#4f46e5', '#16a34a', '#ca8a04', '#be185d', '#1d4ed8', '#15803d',
+      '#7e22ce', '#b45309'
+    ];
+
+    function safeGet(key, fallback = null) {
+      try {
+        const val = localStorage.getItem(key);
+        return val !== null ? val : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function safeSet(key, val) {
+      try {
+        localStorage.setItem(key, val);
+      } catch {
+        // Ignore storage errors in restricted file:// or content:// viewers
+      }
+    }
+
+    const DEFAULT_TEXTS = {
+      badge: '🚫 Sin ticket no hay soporte',
+      title: 'La Ruleta Anti-Sin-Ticket',
+      subtitle: '¿Alguien vino sin crear un ticket? Apunta su nombre, gira la ruleta y deja que el destino responda por ti.',
+      victimPh: '👤 Nombre de quien vino sin ticket (opcional)...',
+      spinLabel: '🎡 ¡Girar la Ruleta!'
+    };
+
+    let pageTexts = Object.assign({}, DEFAULT_TEXTS, JSON.parse(safeGet('ruleta_texts_v1', 'null') || '{}'));
+    let slices = JSON.parse(safeGet('ruleta_slices_v4', 'null')) || JSON.parse(JSON.stringify(DEFAULT_SLICES));
+    let stats = JSON.parse(safeGet('ruleta_stats_v2', 'null')) || { total: 0, mercy: 0, streak: 0, lastSpinTs: 0, patience: 100 };
+    let history = JSON.parse(safeGet('ruleta_history', '[]'));
+    let soundEnabled = true;
+    let currentAngle = 0;
+    let isSpinning = false;
+    let audioCtx = null;
+    let freezeTimer = null;
+    let lastWinner = null;
+
+    const canvas = document.getElementById('wheel');
+    const ctx = canvas.getContext('2d');
+    const pointer = document.getElementById('pointer');
+    const spinBtn = document.getElementById('spinBtn');
+    const soundBtn = document.getElementById('soundBtn');
+    const sliceList = document.getElementById('sliceList');
+    const historyList = document.getElementById('historyList');
+    const modalBackdrop = document.getElementById('modalBackdrop');
+    const modalEmoji = document.getElementById('modalEmoji');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalExtra = document.getElementById('modalExtra');
+    const modalMessage = document.getElementById('modalMessage');
+    const copyBtn = document.getElementById('copyBtn');
+
+    const isConfigMode =
+      window.location.hash === '#config' ||
+      new URLSearchParams(window.location.search).has('config') ||
+      window.location.pathname.replace(/\/+$/, '').endsWith('/config');
+
+    if (isConfigMode) {
+      document.body.classList.add('is-config');
+      document.getElementById('backToWheelBtn').style.display = 'inline-block';
+      document.getElementById('soundBtn').style.display = 'none';
+      document.getElementById('panicBtn').style.display = 'none';
+    }
+
+    function applyPageTexts() {
+      document.getElementById('uiBadge').textContent = pageTexts.badge;
+      document.getElementById('uiTitle').textContent = pageTexts.title;
+      document.getElementById('uiSubtitle').textContent = pageTexts.subtitle;
+      document.getElementById('victimInput').placeholder = pageTexts.victimPh;
+      spinBtn.textContent = pageTexts.spinLabel;
+
+      document.getElementById('cfgBadge').value = pageTexts.badge;
+      document.getElementById('cfgTitle').value = pageTexts.title;
+      document.getElementById('cfgSubtitle').value = pageTexts.subtitle;
+      document.getElementById('cfgVictimPh').value = pageTexts.victimPh;
+      document.getElementById('cfgSpinLabel').value = pageTexts.spinLabel;
+    }
+
+    [
+      ['cfgBadge', 'badge'],
+      ['cfgTitle', 'title'],
+      ['cfgSubtitle', 'subtitle'],
+      ['cfgVictimPh', 'victimPh'],
+      ['cfgSpinLabel', 'spinLabel']
+    ].forEach(([id, key]) => {
+      document.getElementById(id).addEventListener('input', (e) => {
+        pageTexts[key] = e.target.value;
+        safeSet('ruleta_texts_v1', JSON.stringify(pageTexts));
+        applyPageTexts();
+      });
+    });
+
+    document.getElementById('resetTextsBtn').addEventListener('click', () => {
+      pageTexts = Object.assign({}, DEFAULT_TEXTS);
+      safeSet('ruleta_texts_v1', JSON.stringify(pageTexts));
+      applyPageTexts();
+    });
+
+    function saveSlices() {
+      safeSet('ruleta_slices_v4', JSON.stringify(slices));
+    }
+
+    function playTone(freq, dur, type = 'triangle', delay = 0) {
+      if (!soundEnabled) return;
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const t = audioCtx.currentTime + delay;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.11, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(t);
+      osc.stop(t + dur + 0.01);
+    }
+
+    function drawWheel() {
+      const n = slices.length;
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const radius = cx - 8;
+      const arc = (2 * Math.PI) / n;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      slices.forEach((slice, i) => {
+        const start = currentAngle + i * arc;
+        const end = start + arc;
+
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, radius, start, end);
+        ctx.closePath();
+        ctx.fillStyle = COLORS[i % COLORS.length];
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.75)';
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(start + arc / 2);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 12px "Segoe UI", system-ui, sans-serif';
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.6)';
+        ctx.shadowBlur = 4;
+        ctx.fillText(slice.label, radius - 16, 4);
+        ctx.restore();
+      });
+    }
+
+    function updateStatsUI() {
+      document.getElementById('totalCount').textContent = stats.total;
+      document.getElementById('streakCount').textContent = `${stats.streak}x`;
+      document.getElementById('mercyCount').textContent = stats.mercy;
+      document.getElementById('patiencePct').textContent = `${stats.patience}%`;
+      document.getElementById('patienceFill').style.width = `${stats.patience}%`;
+
+      let rank = '🐣 Aprendiz del "No"';
+      if (stats.total >= 25) rank = '👑 Señor Supremo de los Tickets';
+      else if (stats.total >= 12) rank = '🛡️ Guardián del Backlog';
+      else if (stats.total >= 5) rank = '🚧 Filtro Humano Nivel 2';
+      document.getElementById('rankLabel').textContent = `Rango: ${rank}`;
+
+      safeSet('ruleta_stats_v2', JSON.stringify(stats));
+    }
+
+    function renderHistory() {
+      if (!history.length) {
+        historyList.innerHTML = '<div class="list-item" style="justify-content:center; color: var(--muted);">Aún nadie ha caído hoy...</div>';
+        return;
+      }
+      historyList.innerHTML = '';
+      history.slice(0, 15).forEach((h) => {
+        const div = document.createElement('div');
+        div.className = 'list-item';
+        div.innerHTML = `<div class="list-item-row"><span><strong>${escapeHtml(h.victim)}</strong> · ${escapeHtml(h.label)}</span><span class="history-meta">${h.time}</span></div>`;
+        historyList.appendChild(div);
+      });
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function renderSliceList() {
+      sliceList.innerHTML = '';
+      slices.forEach((s, idx) => {
+        const item = document.createElement('div');
+        item.className = 'list-item';
+
+        const row = document.createElement('div');
+        row.className = 'list-item-row';
+
+        const span = document.createElement('span');
+        span.textContent = s.label;
+        span.title = s.message;
+
+        const actions = document.createElement('div');
+        actions.className = 'item-actions';
+
+        const editBtn = document.createElement('button');
+        editBtn.className = 'btn-edit';
+        editBtn.textContent = '✏️';
+        editBtn.title = 'Editar texto';
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'btn-del';
+        delBtn.textContent = '✕';
+        delBtn.disabled = slices.length <= 2;
+        delBtn.onclick = () => {
+          slices.splice(idx, 1);
+          saveSlices();
+          renderSliceList();
+          drawWheel();
+        };
+
+        const editor = document.createElement('div');
+        editor.className = 'add-form';
+        editor.style.display = 'none';
+        editor.style.marginBottom = '0';
+        editor.style.width = '100%';
+
+        const lblIn = document.createElement('input');
+        lblIn.type = 'text';
+        lblIn.maxLength = 28;
+        lblIn.value = s.label;
+
+        const msgIn = document.createElement('input');
+        msgIn.type = 'text';
+        msgIn.maxLength = 220;
+        msgIn.value = s.message;
+
+        const saveEditBtn = document.createElement('button');
+        saveEditBtn.type = 'button';
+        saveEditBtn.className = 'btn-secondary';
+        saveEditBtn.style.padding = '6px 10px';
+        saveEditBtn.textContent = '💾 Guardar cambios';
+        saveEditBtn.onclick = () => {
+          const newLbl = lblIn.value.trim();
+          const newMsg = msgIn.value.trim();
+          if (!newLbl || !newMsg) return;
+          slices[idx].label = newLbl;
+          slices[idx].message = newMsg;
+          saveSlices();
+          renderSliceList();
+          drawWheel();
+        };
+
+        editBtn.onclick = () => {
+          editor.style.display = editor.style.display === 'none' ? 'flex' : 'none';
+        };
+
+        editor.append(lblIn, msgIn, saveEditBtn);
+        actions.append(editBtn, delBtn);
+        row.append(span, actions);
+        item.append(row, editor);
+        sliceList.appendChild(item);
+      });
+    }
+
+    function spin(bonusPenalty = false) {
+      if (isSpinning || slices.length < 2) return;
+      isSpinning = true;
+      spinBtn.disabled = true;
+
+      const spinDuration = 3800 + Math.random() * 900;
+      const extraSpins = (5 + Math.random() * 4) * 2 * Math.PI;
+      const startAngle = currentAngle;
+      const startTime = performance.now();
+      const arc = (2 * Math.PI) / slices.length;
+      let lastIdx = -1;
+
+      function animate(now) {
+        const elapsed = now - startTime;
+        const t = Math.min(elapsed / spinDuration, 1);
+        const eased = 1 - Math.pow(1 - t, 4);
+        currentAngle = startAngle + extraSpins * eased;
+        drawWheel();
+
+        const normalized = ((-Math.PI / 2 - currentAngle) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
+        const currentSlice = Math.floor(normalized / arc) % slices.length;
+
+        if (currentSlice !== lastIdx) {
+          lastIdx = currentSlice;
+          playTone(620, 0.035, 'triangle');
+          pointer.classList.add('tick');
+          setTimeout(() => pointer.classList.remove('tick'), 55);
+        }
+
+        if (t < 1) {
+          requestAnimationFrame(animate);
+        } else {
+          isSpinning = false;
+          spinBtn.disabled = false;
+          handleWin(slices[currentSlice], bonusPenalty);
+        }
+      }
+      requestAnimationFrame(animate);
+    }
+
+    function handleWin(winner, bonusPenalty) {
+      const nowTs = Date.now();
+      const oneHour = 3600 * 1000;
+      stats.streak = (nowTs - stats.lastSpinTs < oneHour) ? stats.streak + 1 : 1;
+      stats.lastSpinTs = nowTs;
+      stats.total += 1;
+      if (winner.mercy) {
+        stats.mercy += 1;
+        stats.patience = Math.min(100, stats.patience + 10);
+      } else {
+        stats.patience = Math.max(0, stats.patience - 12);
+      }
+      updateStatsUI();
+
+      const victim = document.getElementById('victimInput').value.trim() || 'Anónimo';
+      const timeStr = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+      history.unshift({ victim, label: winner.label, time: timeStr });
+      history = history.slice(0, 30);
+      safeSet('ruleta_history', JSON.stringify(history));
+      renderHistory();
+
+      lastWinner = { ...winner, victim, timeStr, noTicketId: `NO-TKT-${String(stats.total).padStart(4, '0')}` };
+
+      playTone(523.25, 0.2, 'sine', 0);
+      playTone(659.25, 0.2, 'sine', 0.08);
+      playTone(783.99, 0.28, 'sine', 0.16);
+      launchConfetti();
+
+      modalEmoji.textContent = winner.emoji || '🎫';
+      modalTitle.textContent = winner.label;
+      modalMessage.textContent = winner.message;
+      copyBtn.textContent = '📋 Copiar respuesta';
+      copyBtn.classList.remove('copied');
+
+      clearInterval(freezeTimer);
+      modalExtra.style.display = 'none';
+
+      if (bonusPenalty) {
+        modalExtra.style.display = 'inline-block';
+        modalExtra.textContent = '☕ Penalización extra aplicada: +1 café obligatorio';
+      } else if (winner.special === 'freeze') {
+        let secs = 30;
+        modalExtra.style.display = 'inline-block';
+        modalExtra.textContent = `🔇 Esperando tu ticket: ${secs}s`;
+        freezeTimer = setInterval(() => {
+          secs -= 1;
+          modalExtra.textContent = secs > 0 ? `🔇 Esperando tu ticket: ${secs}s` : '⌛ Tiempo agotado. ¡Sin ticket no hay soporte!';
+          if (secs <= 0) clearInterval(freezeTimer);
+        }, 1000);
+      } else if (winner.special === 'respin') {
+        modalExtra.style.display = 'inline-block';
+        modalExtra.textContent = '💀 Re-giro automático en 2 segundos...';
+        setTimeout(() => {
+          modalBackdrop.classList.remove('open');
+          spin(true);
+        }, 2100);
+      }
+
+      modalBackdrop.classList.add('open');
+    }
+
+    copyBtn.addEventListener('click', async () => {
+      const text = modalMessage.textContent;
+      try {
+        await navigator.clipboard.writeText(text);
+        copyBtn.textContent = '✅ ¡Copiado!';
+        copyBtn.classList.add('copied');
+      } catch {
+        copyBtn.textContent = '⚠️ Copia manual';
+      }
+    });
+
+    document.getElementById('receiptBtn').addEventListener('click', () => {
+      if (!lastWinner) return;
+      const c = document.createElement('canvas');
+      c.width = 640;
+      c.height = 360;
+      const rctx = c.getContext('2d');
+
+      rctx.fillStyle = '#0f172a';
+      rctx.fillRect(0, 0, 640, 360);
+      rctx.strokeStyle = '#f43f5e';
+      rctx.lineWidth = 6;
+      rctx.strokeRect(14, 14, 612, 332);
+
+      rctx.fillStyle = '#f43f5e';
+      rctx.font = 'bold 22px Segoe UI, sans-serif';
+      rctx.fillText('JUSTIFICANTE OFICIAL DE NO-SOPORTE', 36, 58);
+
+      rctx.fillStyle = '#fbbf24';
+      rctx.font = 'bold 16px monospace';
+      rctx.fillText(`ID: ${lastWinner.noTicketId}   |   HORA: ${lastWinner.timeStr}`, 36, 90);
+
+      rctx.fillStyle = '#94a3b8';
+      rctx.font = '16px Segoe UI, sans-serif';
+      rctx.fillText(`Solicitante sin ticket: ${lastWinner.victim}`, 36, 124);
+
+      rctx.fillStyle = '#f8fafc';
+      rctx.font = 'bold 20px Segoe UI, sans-serif';
+      rctx.fillText(`Veredicto: ${lastWinner.label}`, 36, 166);
+
+      rctx.fillStyle = '#cbd5e1';
+      rctx.font = '16px Segoe UI, sans-serif';
+      wrapText(rctx, lastWinner.message, 36, 204, 568, 24);
+
+      rctx.fillStyle = '#38bdf8';
+      rctx.font = 'bold 14px Segoe UI, sans-serif';
+      rctx.fillText('Regla #1 de IT: Sin ticket, no existes en el sistema.', 36, 322);
+
+      const link = document.createElement('a');
+      link.download = `${lastWinner.noTicketId}.png`;
+      link.href = c.toDataURL('image/png');
+      link.click();
+    });
+
+    function wrapText(context, text, x, y, maxWidth, lineHeight) {
+      const words = text.split(' ');
+      let line = '';
+      for (let n = 0; n < words.length; n++) {
+        const testLine = line + words[n] + ' ';
+        if (context.measureText(testLine).width > maxWidth && n > 0) {
+          context.fillText(line, x, y);
+          line = words[n] + ' ';
+          y += lineHeight;
+        } else {
+          line = testLine;
+        }
+      }
+      context.fillText(line, x, y);
+    }
+
+    function togglePanic(forceState) {
+      const screen = document.getElementById('panicScreen');
+      const next = typeof forceState === 'boolean' ? forceState : !screen.classList.contains('active');
+      screen.classList.toggle('active', next);
+    }
+    document.getElementById('panicBtn').addEventListener('click', () => togglePanic());
+
+    document.getElementById('closeModalBtn').addEventListener('click', () => modalBackdrop.classList.remove('open'));
+    modalBackdrop.addEventListener('click', (e) => { if (e.target === modalBackdrop) modalBackdrop.classList.remove('open'); });
+    spinBtn.addEventListener('click', () => spin(false));
+    canvas.addEventListener('click', () => spin(false));
+
+    document.addEventListener('keydown', (e) => {
+      if (e.code === 'Escape') {
+        togglePanic();
+        return;
+      }
+      if (e.code === 'Space' && !['INPUT', 'SELECT'].includes(document.activeElement.tagName)) {
+        e.preventDefault();
+        if (modalBackdrop.classList.contains('open')) modalBackdrop.classList.remove('open');
+        else spin(false);
+      }
+    });
+
+    soundBtn.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      soundBtn.textContent = soundEnabled ? '🔊 Sonido: ON' : '🔇 Sonido: OFF';
+    });
+
+    document.getElementById('addForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const label = document.getElementById('newLabel').value.trim();
+      const message = document.getElementById('newMessage').value.trim();
+      if (!label || !message) return;
+      slices.push({ label, emoji: '💬', message });
+      saveSlices();
+      e.target.reset();
+      renderSliceList();
+      drawWheel();
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      slices = JSON.parse(JSON.stringify(DEFAULT_SLICES));
+      saveSlices();
+      renderSliceList();
+      drawWheel();
+    });
+
+    document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+      history = [];
+      safeSet('ruleta_history', '[]');
+      renderHistory();
+    });
+
+    function launchConfetti() {
+      const c = document.getElementById('confetti');
+      const cctx = c.getContext('2d');
+      c.width = window.innerWidth;
+      c.height = window.innerHeight;
+      const pieces = Array.from({ length: 65 }, () => ({
+        x: Math.random() * c.width,
+        y: -20 - Math.random() * 100,
+        w: 6 + Math.random() * 6,
+        h: 8 + Math.random() * 6,
+        vy: 3 + Math.random() * 4,
+        vx: (Math.random() - 0.5) * 3,
+        rot: Math.random() * Math.PI,
+        vr: (Math.random() - 0.5) * 0.2,
+        color: COLORS[Math.floor(Math.random() * COLORS.length)]
+      }));
+      let frames = 0;
+      function tick() {
+        cctx.clearRect(0, 0, c.width, c.height);
+        pieces.forEach((p) => {
+          p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+          cctx.save(); cctx.translate(p.x, p.y); cctx.rotate(p.rot);
+          cctx.fillStyle = p.color; cctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          cctx.restore();
+        });
+        frames++;
+        if (frames < 100) requestAnimationFrame(tick);
+        else cctx.clearRect(0, 0, c.width, c.height);
+      }
+      requestAnimationFrame(tick);
+    }
+
+    applyPageTexts();
+    updateStatsUI();
+    renderHistory();
+    renderSliceList();
+    drawWheel();
+  </script>
+</body>
+</html>
