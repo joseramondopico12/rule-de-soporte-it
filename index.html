@@ -982,28 +982,33 @@
       requestAnimationFrame(animate);
     }
 
-    function handleWin(winner, bonusPenalty) {
-      const nowTs = Date.now();
-      const oneHour = 3600 * 1000;
-      stats.streak = (nowTs - stats.lastSpinTs < oneHour) ? stats.streak + 1 : 1;
-      stats.lastSpinTs = nowTs;
-      stats.total += 1;
-      if (winner.mercy) {
-        stats.mercy += 1;
-        stats.patience = Math.min(100, stats.patience + 10);
+    function handleWin(winner, bonusPenalty, previewOnly = false) {
+      if (!previewOnly) {
+        const nowTs = Date.now();
+        const oneHour = 3600 * 1000;
+        stats.streak = (nowTs - stats.lastSpinTs < oneHour) ? stats.streak + 1 : 1;
+        stats.lastSpinTs = nowTs;
+        stats.total += 1;
+        if (winner.mercy) {
+          stats.mercy += 1;
+          stats.patience = Math.min(100, stats.patience + 10);
+        } else {
+          stats.patience = Math.max(0, stats.patience - 12);
+        }
+        updateStatsUI();
+
+        const victim = document.getElementById('victimInput').value.trim() || 'Anónimo';
+        const timeStr = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+        history.unshift({ victim, label: winner.label, time: timeStr });
+        history = history.slice(0, 30);
+        safeSet('ruleta_history', JSON.stringify(history));
+        renderHistory();
+
+        lastWinner = { ...winner, victim, timeStr, noTicketId: `NO-TKT-${String(stats.total).padStart(4, '0')}` };
       } else {
-        stats.patience = Math.max(0, stats.patience - 12);
+        const timeStr = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+        lastWinner = { ...winner, victim: 'Vista previa', timeStr, noTicketId: 'NO-TKT-0000' };
       }
-      updateStatsUI();
-
-      const victim = document.getElementById('victimInput').value.trim() || 'Anónimo';
-      const timeStr = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-      history.unshift({ victim, label: winner.label, time: timeStr });
-      history = history.slice(0, 30);
-      safeSet('ruleta_history', JSON.stringify(history));
-      renderHistory();
-
-      lastWinner = { ...winner, victim, timeStr, noTicketId: `NO-TKT-${String(stats.total).padStart(4, '0')}` };
 
       playTone(523.25, 0.2, 'sine', 0);
       playTone(659.25, 0.2, 'sine', 0.08);
@@ -1208,7 +1213,7 @@
     const previewQuery = new URLSearchParams(window.location.search).get('preview');
     if (previewQuery) {
       const match = slices.find((s) => s.label.toLowerCase().includes(previewQuery.toLowerCase()));
-      if (match) showResult(match);
+      if (match) handleWin(match, false, true);
     }
   </script>
 </body>
